@@ -1,0 +1,162 @@
+# ============================================================
+#  docker-compose.example.yml
+#  Safe to commit — all secrets come from .env (not committed)
+#
+#  Usage:
+#    cp .env.example .env      # fill in your values
+#    cp docker-compose.example.yml docker-compose.yml
+#    docker compose up -d
+# ============================================================
+
+networks:
+  dns-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
+
+services:
+
+  unbound:
+    image: mvance/unbound:latest
+    container_name: unbound
+    restart: unless-stopped
+    hostname: unbound
+    healthcheck:
+      test: ["CMD", "drill", "@127.0.0.1", "-p", "5335", "cloudflare.com"]
+      interval: 30s
+      timeout: 30s
+      start_period: 10s
+      retries: 3
+    volumes:
+      - ./unbound/unbound.conf:/opt/unbound/etc/unbound/unbound.conf:ro
+      - ./unbound/root.hints:/opt/unbound/etc/unbound/root.hints:ro
+    networks:
+      dns-net:
+        ipv4_address: 172.20.0.200
+
+  pihole:
+    image: pihole/pihole:latest
+    container_name: pihole
+    restart: unless-stopped
+    hostname: pihole
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      - "80:80/tcp"
+    environment:
+      TZ: "${TZ}"
+      WEBPASSWORD: "${PIHOLE_PASSWORD}"
+      PIHOLE_DNS_: "172.20.0.200#5335"
+      DNSSEC: "false"
+    volumes:
+      - ./pihole/etc-pihole:/etc/pihole
+      - ./pihole/etc-dnsmasq.d:/etc/dnsmasq.d
+    networks:
+      dns-net:
+        ipv4_address: 172.20.0.100
+    depends_on:
+      - unbound
+
+  wg-easy:
+    image: ghcr.io/wg-easy/wg-easy:latest
+    container_name: wg-easy
+    restart: unless-stopped
+    environment:
+      WG_HOST: "${WG_HOST}"
+      PASSWORD_HASH: "${WG_PASSWORD_HASH}"
+      WG_PORT: 51820
+      WG_DEFAULT_DNS: 172.20.0.100
+      WG_ALLOWED_IPS: 0.0.0.0/0
+      WG_PERSISTENT_KEEPALIVE: 25
+    volumes:
+      - ./wireguard:/etc/wireguard
+      - /lib/modules:/lib/modules:ro
+    ports:
+      - "51820:51820/udp"
+      - "51821:51821/tcp"
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    sysctls:
+      - net.ipv4.ip_forward=1
+      - net.ipv4.conf.all.src_valid_mark=1
+    networks:
+      dns-net:
+        ipv4_address: 172.20.0.50
+
+  plex:
+    image: lscr.io/linuxserver/plex:latest
+    container_name: plex
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: "${TZ}"
+      VERSION: docker
+      PLEX_CLAIM: "${PLEX_CLAIM}"
+    volumes:
+      - ./plex/config:/config
+      - /mnt/hdd/Videos:/media
+
+  samba:
+    image: dperson/samba:latest
+    container_name: samba
+    restart: unless-stopped
+    environment:
+      TZ: "${TZ}"
+      USERID: 1000
+      GROUPID: 1000
+    # Edit users and shares in your local docker-compose.yml
+    # Example: -u "username;password" -s "sharename;/path;yes;no;no;username"
+    command: >
+      -u "${USERNAME};${SAMBA_PASSWORD}"
+      -s "media;/sharedfolder;yes;no;no;${USERNAME}"
+    volumes:
+      - /mnt/hdd:/sharedfolder
+    ports:
+      - "445:445/tcp"
+      - "137:137/udp"
+      - "138:138/udp"
+      - "139:139/tcp"
+    networks:
+      dns-net:
+        ipv4_address: 172.20.0.60
+
+  ntfy:
+    image: binwiederhier/ntfy:latest
+    container_name: ntfy
+    restart: unless-stopped
+    command: serve
+    environment:
+      TZ: "${TZ}"
+    volumes:
+      - ./ntfy/cache:/var/cache/ntfy
+      - ./ntfy/etc:/etc/ntfy
+    ports:
+      - "8080:80"
+    networks:
+      dns-net:
+        ipv4_address: 172.20.0.70
+
+  searxng:
+    image: searxng/searxng:latest
+    container_name: searxng
+    restart: unless-stopped
+    environment:
+      TZ: "${TZ}"
+      SEARXNG_BASE_URL: "http://localhost:4000/"
+    volumes:
+      - ./searxng:/etc/searxng:rw
+    ports:
+      - "4000:8080"
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    networks:
+      dns-net:
+        ipv4_address: 172.20.0.80

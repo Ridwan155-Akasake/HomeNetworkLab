@@ -1,0 +1,6 @@
+# This repo only contains sanitized documentation.
+# Nothing sensitive should ever land here, but just in case:
+.env
+*.creds
+secrets.md
+PERSONAL.md
