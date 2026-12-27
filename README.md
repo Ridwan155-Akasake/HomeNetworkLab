@@ -27,7 +27,7 @@ This repo is meant to be a **learning reference and template** — not a copy-pa
 | SearXNG | Self-hosted private search engine | ✅ Running |
 | Claude Code + MCP | AI assistant with local tool integrations | ✅ Running |
 | Nginx Proxy Manager | HTTPS reverse proxy | ⬜ Planned |
-| Syncthing | Automatic file sync & backup | ⬜ Planned |
+| Syncthing | Automatic file sync & backup | ✅ Running |
 
 ---
 
@@ -43,7 +43,8 @@ This repo is meant to be a **learning reference and template** — not a copy-pa
 | 6     | Network Segmentation — VLANs, UFW, Docker networks           | 🔄 In Progress |
 | 7     | AI Tools & Claude Code MCP — Self-hosted AI tooling          | ✅ Complete     |
 | 8     | Domain, Users & Audit Logging — Identity, HTTPS, access logs | ⬜ Planned      |
-| 9+    | Syncthing, Monitoring, Cybersecurity Lab, Backups            | ⬜ Planned      |
+| 9     | Syncthing — Automatic file sync                              | ✅ Complete     |
+| 10+   | Monitoring, Cybersecurity Lab, Backups                       | ⬜ Planned      |
 
 Full notes for each phase are in [`HomeLabProjectNotes/`](./HomeLabProjectNotes/).
 
